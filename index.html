@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+  <base href="./">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="An offline piping engineering reference.">
+  <meta name="theme-color" content="#0B3163">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Pipe Fitting">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>Pipe Fitting</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    #offline-status {
+      position: fixed;
+      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: 85%;
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: #0b3163;
+      color: white;
+      font: 500 15px/1.4 system-ui, sans-serif;
+      text-align: center;
+      z-index: 10;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="offline-status" role="status" hidden></div>
+  <script src="flutter_bootstrap.js" async></script>
+  <script>
+    // Home Screen apps can have storage separate from the Safari tab.
+    if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) {
+      const banner = document.getElementById('offline-status');
+      banner.hidden = false;
+      banner.textContent = 'Saving for offline use…';
+      const finish = ready => {
+        banner.textContent = ready ? 'Ready offline' : 'Offline setup incomplete. Reopen while connected.';
+        setTimeout(() => { banner.hidden = true; }, ready ? 3000 : 6000);
+      };
+      if ('serviceWorker' in navigator) {
+        const deadline = setTimeout(() => finish(false), 120000);
+        navigator.serviceWorker.ready.then(({active}) => {
+          const channel = new MessageChannel();
+          channel.port1.onmessage = e => {
+            clearTimeout(deadline);
+            finish(e.data === true);
+            channel.port1.close();
+          };
+          active.postMessage('verify-offline', [channel.port2]);
+        });
+      } else {
+        finish(false);
+      }
+    }
+  </script>
+</body>
+</html>
